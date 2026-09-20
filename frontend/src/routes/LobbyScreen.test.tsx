@@ -235,6 +235,28 @@ describe('LobbyScreen', () => {
     expect(deckIndex).toBeGreaterThan(putIndex)
   })
 
+  // Found live-testing (two phones, 2026-09-20): a second participant who never touched the
+  // filters form still had its Netflix-default effect fire, and the old autosave effect treated
+  // that the same as a real edit -- silently PUTting that participant's untouched defaults over
+  // whatever the first participant had just deliberately saved, with no lock between the two.
+  // This proves the fix: letting the debounce window pass with zero user interaction must produce
+  // no PUT /filters call at all, only the one explicit save "Start swiping" itself triggers.
+  it('never autosaves filters from the passive Netflix-default effect alone', async () => {
+    const mockFetchFn = renderLobby()
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/netflix/i)).toBeChecked()
+    })
+
+    // Outlast the 500ms autosave debounce without clicking or typing anything.
+    await new Promise((resolve) => setTimeout(resolve, 700))
+
+    const putCall = mockFetchFn.mock.calls.find(
+      (call) => (call[0] as string).endsWith('/filters') && (call[1] as RequestInit)?.method === 'PUT',
+    )
+    expect(putCall).toBeUndefined()
+  })
+
   // Found live-testing: joining worked, but nothing showed who else had actually joined.
   it("shows who's in the session", async () => {
     renderLobby({

@@ -84,6 +84,17 @@ export function LobbyScreen() {
   const [filtersSaved, setFiltersSaved] = useState(false)
   const [filtersError, setFiltersError] = useState<string | null>(null)
 
+  // Live bug (2026-09-20 field test, two phones): this component's own filters.data snapshot is
+  // fetched once at mount and never re-synced, so a participant who has sat on this screen since
+  // before someone else saved real filters still has empty local state. The autosave debounce
+  // below used to fire on ANY change to region/genre/providerIds, including the passive
+  // defaultProviderApplied effect a few lines down -- so an idle second participant's own
+  // Netflix-only default silently overwrote another participant's deliberate selection, with no
+  // lock or merge between the two. Gating the autosave on an actual user gesture (set true only
+  // by the form's own onChange handlers, never by the default-fill effect) removes the write path
+  // that made an untouched screen capable of clobbering someone else's choice at all.
+  const hasUserEdited = useRef(false)
+
   useEffect(() => {
     if (filters.data && !filtersInitialized) {
       setRegion(filters.data.region)
@@ -141,9 +152,11 @@ export function LobbyScreen() {
     }
   }, [sessionId, token, region, genre, providerIds])
 
-  // Auto-save shortly after the participant stops editing -- not on every keystroke/click.
+  // Auto-save shortly after the participant stops editing -- not on every keystroke/click, and
+  // never on a change this participant didn't actually make (hasUserEdited -- see its declaration
+  // above for why that guard exists).
   useEffect(() => {
-    if (!filtersInitialized) {
+    if (!filtersInitialized || !hasUserEdited.current) {
       return
     }
     const timeout = setTimeout(() => {
@@ -158,7 +171,18 @@ export function LobbyScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [region, genre, providerIds, filtersInitialized])
 
+  function handleRegionChange(value: string) {
+    hasUserEdited.current = true
+    setRegion(value)
+  }
+
+  function handleGenreChange(value: number | '') {
+    hasUserEdited.current = true
+    setGenre(value)
+  }
+
   function toggleProvider(id: number) {
+    hasUserEdited.current = true
     setProviderIds((current) => {
       if (current.includes(id)) {
         return current.filter((p) => p !== id)
@@ -181,6 +205,13 @@ export function LobbyScreen() {
       // fixes the bug: without it, a change made in the last FILTERS_AUTOSAVE_DEBOUNCE_MS could
       // still be in flight (or not yet fired at all) when the deck gets pinned below.
       await saveFilters()
+    } catch {
+      // A failed saveFilters() already set filtersError with the specific reason -- nothing
+      // further to surface here, just stop the "Starting…" state.
+      setStarting(false)
+      return
+    }
+    try {
       // The first successful call to this endpoint is what pins the deck server-side (Phase 4
       // D-01) -- idempotent if someone else already pinned it while this participant sat here.
       await fetchDeck(sessionId, token)
@@ -194,11 +225,11 @@ export function LobbyScreen() {
       ])
       navigate(`/s/${code}/swipe?token=${encodeURIComponent(token)}`, { replace: true })
     } catch (err) {
-      // A failed saveFilters() already set filtersError with the specific reason -- this generic
-      // message only covers the fetchDeck/invalidate path.
-      if (!(err instanceof ApiError)) {
-        setStartError('Something went wrong. Please try again.')
-      }
+      // Live bug (2026-09-20 field test): this branch used to only set startError for a
+      // non-ApiError, so a real backend failure here (e.g. a TMDB 503 with no cached deck yet
+      // for this exact filter combination) reset the button with zero visible feedback --
+      // "Start swiping" silently did nothing. Every failure here now gets a message.
+      setStartError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.')
       setStarting(false)
     }
   }
@@ -245,8 +276,8 @@ export function LobbyScreen() {
           region={region}
           genre={genre}
           providerIds={providerIds}
-          onRegionChange={setRegion}
-          onGenreChange={setGenre}
+          onRegionChange={handleRegionChange}
+          onGenreChange={handleGenreChange}
           onToggleProvider={toggleProvider}
           saving={filtersSaving}
           saved={filtersSaved}
