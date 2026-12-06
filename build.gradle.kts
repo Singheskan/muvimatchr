@@ -1,8 +1,8 @@
 plugins {
-	kotlin("jvm") version "2.3.20"
-	kotlin("plugin.spring") version "2.3.20"
-	kotlin("plugin.jpa") version "2.3.20"
-	id("org.springframework.boot") version "4.1.1"
+	kotlin("jvm") version "2.5.0"
+	kotlin("plugin.spring") version "2.5.0"
+	kotlin("plugin.jpa") version "2.5.0"
+	id("org.springframework.boot") version "4.2.0"
 	id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -11,7 +11,7 @@ version = "0.0.1-SNAPSHOT"
 
 java {
 	toolchain {
-		languageVersion = JavaLanguageVersion.of(21)
+		languageVersion = JavaLanguageVersion.of(25)
 	}
 }
 
@@ -45,7 +45,7 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-testcontainers")  // Spring's @ServiceConnection Testcontainers integration
 	testImplementation("org.testcontainers:testcontainers-postgresql")  // Testcontainers Postgres module (2.0.x artifact id)
 	testImplementation("org.testcontainers:testcontainers-junit-jupiter")  // Testcontainers JUnit 5 integration
-	testImplementation("com.squareup.okhttp3:mockwebserver3:5.5.0")  // Fake HTTP server for testing MovieCatalogClient without hitting real TMDB
+	testImplementation("com.squareup.okhttp3:mockwebserver3:5.5.1")  // Fake HTTP server for testing MovieCatalogClient without hitting real TMDB
 }
 
 
