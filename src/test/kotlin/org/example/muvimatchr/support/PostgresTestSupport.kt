@@ -14,12 +14,13 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 // a container shared across multiple test classes is the "singleton container" pattern: start it
 // once, manually, and let it run until the JVM exits (Ryuk reaper cleans it up) rather than letting
 // the per-class extension stop/restart it.
-@SpringBootTest
+// Rate limits off for tests: the suite creates far more sessions per hour than any real client.
+@SpringBootTest(properties = ["ratelimit.sessions-per-hour=1000000", "ratelimit.joins-per-hour=1000000", "ratelimit.sessions-per-hour-total=1000000"])
 abstract class PostgresTestSupport {
 
     companion object {
         @ServiceConnection
         @JvmStatic
-        val postgres: PostgreSQLContainer = PostgreSQLContainer("postgres:18").apply { start() }
+        val postgres: PostgreSQLContainer = PostgreSQLContainer("postgres:19").apply { start() }
     }
 }

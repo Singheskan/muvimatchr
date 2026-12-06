@@ -21,7 +21,7 @@ const PINNED_PROVIDER_KEYWORDS = ['netflix', 'disney', 'prime video', 'hbo', 'rt
 const PINNED_PROVIDER_EXCLUDE_KEYWORDS = ['channel', 'store', 'kids', 'with ads', 'free']
 const MAINSTREAM_PROVIDER_COUNT = 10
 
-const PROVIDER_LOGO_BASE = 'https://image.tmdb.org/t/p/w92'
+const PROVIDER_LOGO_BASE = '/img/w92' // same-origin proxy, see ImageProxyController
 
 function isPinnedProvider(name: string): boolean {
   const lower = name.toLowerCase()
@@ -92,6 +92,9 @@ export function SessionFiltersForm({
           <label htmlFor="filter-region">Region</label>
           <input
             id="filter-region"
+            type="text"
+            autoCapitalize="characters"
+            autoComplete="off"
             value={region}
             maxLength={2}
             onChange={(event) => onRegionChange(event.target.value.toUpperCase())}

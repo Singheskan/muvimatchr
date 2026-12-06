@@ -1,0 +1,36 @@
+# MuviMatchr's public entrance on the Pi: Tailscale Funnel in its own container.
+# Visitors open https://muvimatchr.<tailnet>.ts.net; no Tailscale account needed on their side.
+#
+#   docker compose -p muvimatchr-funnel -f funnel/docker-compose.yml up -d
+#   docker logs muvimatchr-funnel-tailscale-1     # first start: login link to approve
+#
+# Userspace networking: no tun device, no extra capabilities; Tailscale only connects outwards.
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    networks: [public]
+    environment:
+      TS_HOSTNAME: muvimatchr
+      TS_USERSPACE: "true"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+    volumes:
+      - tailscale_state:/var/lib/tailscale
+      - ./serve.json:/config/serve.json:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 200
+    restart: unless-stopped
+
+networks:
+  public:
+    name: muvimatchr-public
+    external: true
+
+volumes:
+  tailscale_state:

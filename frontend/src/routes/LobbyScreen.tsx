@@ -52,12 +52,11 @@ export function LobbyScreen() {
   const roster = useRoster(sessionId, token, LOBBY_POLL_MS)
   const deckPinned = bootstrap.data?.deckPinned ?? false
 
-  // Covers the vote-triggered broadcasts that DO exist (once swiping starts elsewhere and someone
-  // casts a vote, D-05) -- deck-pinning itself has no broadcast (see LOBBY_POLL_MS above), so the
-  // poll above is what actually catches that transition; this subscription is what makes a
-  // reconnect/first-connect immediately re-check too, same reconcile contract every other screen
-  // already follows.
+  // The server now broadcasts joins and deck-pinning too (SessionEventPublisher.broadcastChanged),
+  // so the roster and the move to swiping update at once; the poll above stays as a fallback for
+  // a dropped socket. Every frame means "re-fetch", same reconcile contract as the other screens.
   const onFrame = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['roster', sessionId] })
     queryClient.invalidateQueries({ queryKey: ['status', sessionId] })
     queryClient.invalidateQueries({ queryKey: ['bootstrap', code, token] })
   }, [queryClient, sessionId, code, token])

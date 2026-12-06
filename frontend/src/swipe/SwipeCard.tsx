@@ -4,7 +4,8 @@ import { SWIPE_COMMIT_DISTANCE, SWIPE_TILT_DEGREES, SWIPE_TILT_RANGE, resolveSwi
 
 // w500, not the original resolution -- PITFALLS.md's TMDB image-CDN connection-count/bandwidth
 // guidance says to prefer smaller size variants for deck thumbnails.
-export const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w500'
+// Served by our own backend (ImageProxyController), so browsers never contact TMDB directly.
+export const TMDB_IMAGE_BASE = '/img/w500'
 
 interface SwipeCardProps {
   movie: DeckMovieResponse

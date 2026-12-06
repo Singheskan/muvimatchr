@@ -1,0 +1,39 @@
+.app-footer {
+  margin: 48px auto 24px;
+  max-width: 560px;
+  padding: 20px 16px 0;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.app-footer p {
+  margin: 8px 0;
+}
+.app-footer a {
+  color: var(--text-muted);
+}
+.tmdb-logo img {
+  display: inline-block;
+  height: 12px;
+  width: auto;
+  opacity: 0.85;
+}
+
+.legal {
+  max-width: 640px;
+}
+.legal address {
+  font-style: normal;
+  line-height: 1.7;
+  margin-bottom: 24px;
+}
+.legal ul {
+  padding-left: 20px;
+}
+.legal li {
+  margin-bottom: 6px;
+}
+.legal-missing {
+  color: var(--danger);
+}

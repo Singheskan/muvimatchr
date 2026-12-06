@@ -19,7 +19,7 @@
   --shadow:
     rgba(0, 0, 0, 0.45) 0 20px 40px -20px, rgba(0, 0, 0, 0.3) 0 8px 16px -8px;
 
-  --display: 'Fraunces', 'Iowan Old Style', ui-serif, Georgia, serif;
+  --display: 'Fraunces Variable', 'Fraunces', 'Iowan Old Style', ui-serif, Georgia, serif;
   --sans: 'Work Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 

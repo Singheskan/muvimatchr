@@ -1,5 +1,6 @@
 package org.example.muvimatchr.session
 
+import org.example.muvimatchr.realtime.SessionEventPublisher
 import org.example.muvimatchr.catalog.MovieCatalogService
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
@@ -22,6 +23,7 @@ private const val MAX_JOIN_CODE_ATTEMPTS = 10
 class SessionService(
     private val sessionRepository: SessionRepository,
     private val objectMapper: ObjectMapper,
+    private val sessionEventPublisher: SessionEventPublisher,
 ) {
     private val random = SecureRandom()
 
@@ -96,7 +98,10 @@ class SessionService(
         session.genre = genreId
         session.pinnedDeckJson = objectMapper.writeValueAsString(movies)
         session.deckPinnedAt = Instant.now()
-        return sessionRepository.save(session)
+        val saved = sessionRepository.save(session)
+        // Everyone still in the lobby moves to swiping right away instead of on the next poll.
+        sessionEventPublisher.broadcastChanged(sessionId, "deck-pinned")
+        return saved
     }
 
     // The single deserialization point for the pinned_deck column -- no other class parses it.

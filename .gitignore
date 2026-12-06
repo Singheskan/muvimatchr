@@ -57,3 +57,4 @@ frontend/dist/
 
 ### Docker build artifacts (save/scp/load to the Pi -- never committed) ###
 muvimatchr-app.tar.gz
+.env.public

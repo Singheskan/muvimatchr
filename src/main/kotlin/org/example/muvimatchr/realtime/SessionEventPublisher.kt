@@ -5,6 +5,8 @@ import org.example.muvimatchr.voting.toResponse
 import org.slf4j.LoggerFactory
 import org.springframework.messaging.simp.SimpMessagingTemplate
 import org.springframework.stereotype.Service
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.util.UUID
 
 // A dumb pipe from the voting layer to the broker -- no repository, no aggregation, no state.
@@ -33,6 +35,29 @@ class SessionEventPublisher(
             messagingTemplate.convertAndSend("/topic/session/$sessionId", status.toResponse())
         } catch (e: Exception) {
             log.warn("Failed to broadcast vote status for session {}", sessionId, e)
+        }
+    }
+
+    /**
+     * Tells everyone in the session that something besides a vote changed (someone joined, the
+     * deck was pinned), so lobbies update at once instead of on their next poll. Clients treat
+     * every frame as "re-fetch", so the payload is only informational. Sent after the current
+     * transaction commits, for the same reason as the vote broadcast in VoteService.
+     */
+    fun broadcastChanged(sessionId: UUID, what: String) {
+        val send = {
+            try {
+                messagingTemplate.convertAndSend("/topic/session/$sessionId", mapOf("type" to what) as Any)
+            } catch (e: Exception) {
+                log.warn("Failed to broadcast '{}' for session {}", what, sessionId, e)
+            }
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+                override fun afterCommit() = send()
+            })
+        } else {
+            send()
         }
     }
 }

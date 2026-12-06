@@ -1,0 +1,85 @@
+# Public MuviMatchr: no published ports. Reached either through the Tailscale Funnel container
+# (funnel/, on the Pi) or through Caddy on a rented server (RGsToolbelt infra/), both of which
+# talk to http://muvimatchr:8080 on the public network.
+#
+#   docker network create --subnet 172.32.0.0/24 muvimatchr-public   # once (fixed subnet: firewall)
+#   cp .env.public.example .env.public && $EDITOR .env.public
+#   docker compose -p muvimatchr-public -f docker-compose.public.yml --env-file .env.public up -d --build
+#
+# On a rented server with Caddy, set PUBLIC_NETWORK=web instead.
+services:
+  db:
+    image: postgres:19
+    environment:
+      POSTGRES_DB: muvimatchr
+      POSTGRES_USER: muvimatchr
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env.public}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U muvimatchr -d muvimatchr"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    pids_limit: 200
+    shm_size: 128m
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: muvimatchr-app:public
+    networks:
+      public:
+        aliases: [muvimatchr]
+      backend: {}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/muvimatchr
+      SPRING_DATASOURCE_USERNAME: muvimatchr
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      TMDB_API_TOKEN: ${TMDB_API_TOKEN:?set TMDB_API_TOKEN in .env.public}
+      VOTING_INACTIVITY_TIMEOUT_SECONDS: ${VOTING_INACTIVITY_TIMEOUT_SECONDS:-300}
+      SESSION_RETENTION_HOURS: ${SESSION_RETENTION_HOURS:-48}
+      IMAGE_CACHE_DIR: /cache/images
+      IMAGE_CACHE_MAX_MB: ${IMAGE_CACHE_MAX_MB:-500}
+      MUVIMATCHR_OPERATOR_NAME: "${MUVIMATCHR_OPERATOR_NAME:?imprint: set MUVIMATCHR_OPERATOR_NAME}"
+      MUVIMATCHR_OPERATOR_ADDRESS: "${MUVIMATCHR_OPERATOR_ADDRESS:?imprint: set MUVIMATCHR_OPERATOR_ADDRESS}"
+      MUVIMATCHR_OPERATOR_EMAIL: "${MUVIMATCHR_OPERATOR_EMAIL:?imprint: set MUVIMATCHR_OPERATOR_EMAIL}"
+      MUVIMATCHR_OPERATOR_HOSTING: ${MUVIMATCHR_OPERATOR_HOSTING:-}
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError"
+    volumes:
+      - images:/cache/images
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 640m
+    pids_limit: 300
+    restart: unless-stopped
+
+networks:
+  public:
+    name: ${PUBLIC_NETWORK:-muvimatchr-public}
+    external: true
+  backend:
+    # The database never needs the internet; the app reaches TMDB through "public".
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.33.0.0/24
+
+volumes:
+  pgdata:
+  images:

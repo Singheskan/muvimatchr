@@ -17,5 +17,6 @@ class SpaForwardingConfig : WebMvcConfigurer {
         registry.addViewController("/s/{code}/swipe").setViewName("forward:/index.html")
         registry.addViewController("/s/{code}/wait").setViewName("forward:/index.html")
         registry.addViewController("/s/{code}/results").setViewName("forward:/index.html")
+        registry.addViewController("/legal").setViewName("forward:/index.html")
     }
 }

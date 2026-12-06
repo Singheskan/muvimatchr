@@ -1,0 +1,15 @@
+# sudo cp scripts/pi-isolate-public.sh /usr/local/sbin/muvimatchr-isolate-public.sh
+# sudo cp scripts/muvimatchr-isolation.service /etc/systemd/system/
+# sudo systemctl daemon-reload && sudo systemctl enable --now muvimatchr-isolation.service
+[Unit]
+Description=Firewall rules isolating the public MuviMatchr containers
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/muvimatchr-isolate-public.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
